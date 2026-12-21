@@ -65,4 +65,6 @@ export interface AnalysisReport {
   overallScore: number;
   generatedAt: string;
   isDemo: boolean;
+  unavailable?: Platform[];
+  websiteUnreadable?: boolean;
 }

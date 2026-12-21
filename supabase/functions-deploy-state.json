@@ -1,0 +1,53 @@
+{
+  "projectId": "64036375",
+  "functions": {
+    "aps-analyze": {
+      "hasChanged": false,
+      "hash": "3e7f8c4536c26d5d47c259a75a9413ad8bebda04ee19989da1e16958017b0577"
+    },
+    "create-gtm-checkout": {
+      "hasChanged": false,
+      "hash": "b66c5e3905613a2183404ddb171edbfa1944792e3c14ebfc01c79eff829bbba1"
+    },
+    "explee-proxy": {
+      "hasChanged": false,
+      "hash": "8f63a9ac253864add01acb1b224d7f2fb7f6799d264883e51d8f43d9aa481141"
+    },
+    "extract-brand": {
+      "hasChanged": false,
+      "hash": "51e8cd8bb04de0f0cca3fdd3e4ab9220f6fea5e25104b857e2f497ba4f1f4287"
+    },
+    "fetch-tweets": {
+      "hasChanged": false,
+      "hash": "0a46addbe2d25ba74d88e08cca4def1427a6bcde22db5642451748c24f63df70"
+    },
+    "generate-content": {
+      "hasChanged": false,
+      "hash": "917cba7e487491eee1150df831d6f676ab076925ef936677211d09359a99fdf7"
+    },
+    "generate-viral-posts": {
+      "hasChanged": false,
+      "hash": "67919f4901c1b4539e5a1903c295c7524054c1397eed0015a709ea7397909f70"
+    },
+    "get-gtm-status": {
+      "hasChanged": false,
+      "hash": "7dfeaf7b917f9a2c1914191fd5b845f086096266aae10ecb0ec7955748f3e497"
+    },
+    "partner-admin-action": {
+      "hasChanged": false,
+      "hash": "2a4f528f9671a9cb44d245c091171b48e84835ca67e226667ce69c604f41833a"
+    },
+    "partner-sign-agreement": {
+      "hasChanged": false,
+      "hash": "1032d43e6f9db39b00e7351517e2fcdc5837e1cbb1cd462151e4b4ec3af16033"
+    },
+    "provision-explee": {
+      "hasChanged": false,
+      "hash": "8a1f684734d34e93c5ce7e03c9b97a38af3221dd38f10aba92e382a489a46518"
+    },
+    "stripe-webhook": {
+      "hasChanged": false,
+      "hash": "16c38daa2a8dae31177ab9f28aa1597b26ec320f8facdc3aacaeeb5081818492"
+    }
+  }
+}

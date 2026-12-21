@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Download, Sparkles, AlertTriangle } from 'lucide-react';
-import type { AnalysisReport } from '../../types/aps';
+import { PLATFORM_LABELS, type AnalysisReport } from '../../types/aps';
 import ScoreCircle from './ScoreCircle';
 import ProgressBars from './ProgressBars';
 import DataTable from './DataTable';
@@ -54,6 +54,22 @@ export default function ReportView({ report }: Props) {
           <p>This is a demo report. Enter your own URL above to generate a real AI Publisher Score.</p>
         </div>
       )}
+
+      {!report.isDemo && (report.unavailable?.length || report.websiteUnreadable) ? (
+        <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-amber-800 text-sm">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+          <div className="space-y-1">
+            {report.websiteUnreadable && (
+              <p>We couldn't read your website's business details, so scores below may be lower than your true visibility.</p>
+            )}
+            {report.unavailable && report.unavailable.length > 0 && (
+              <p>
+                Temporarily unavailable: {report.unavailable.map((p) => PLATFORM_LABELS[p]).join(', ')}. Your overall score only includes the platforms we could reach. Please try again later for a full report.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-bold text-gray-900">AI Publisher Score Report</h2>
