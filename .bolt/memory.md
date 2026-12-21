@@ -2,26 +2,34 @@
 
 ## Product intent & audience
 
-- Portfolio or agency-style website showcasing completed projects/work.
-- Includes project filtering by category and testimonials.
+- Site for HybridAds.ai (business name; matching must treat "HybridAds.ai" and "Hybrid Ads" as equivalent).
+- Includes a free "AI Score" tool that checks brand visibility across five AI platforms (ChatGPT, Copilot, Gemini, Grok/xAI, Perplexity).
+- Also a portfolio/agency site: filterable "What We've Built" projects and testimonials page.
 
 ## Brand personality & voice
 
-- Professional, polished presentation suitable for production (per `.bolt/prompt`).
+- Professional, polished, production-worthy presentation (per `.bolt/prompt`).
 
 ## Visual design & UX direction
 
-- Home page includes a "What We've Built" section with filterable project cards.
-- Filter buttons show category counts (e.g., "Mobile App") that auto-adjust when projects are added/removed.
-- Multi-page app: at least a home page and a testimonials page.
-- Tech stack: Vite + React, JSX, Tailwind CSS, Lucide React icons (details in `.bolt/prompt`).
+- Home page has "What We've Built" section with filterable project cards; filter buttons show category counts.
+- Multi-page: home, testimonials, AI Score tool.
+- AI Score report should degrade gracefully: when a platform is unreachable, show a clear notice and exclude it from the overall score rather than displaying a fake 0%; hide raw billing/API errors from visitors.
 
 ## Decisions, constraints & rationale
 
-- SnapScan AI removed from both the home page project list and the testimonials page.
-- Filter counts are derived from the project list, so removing a project updates counts automatically — no manual count adjustment needed.
+- SnapScan AI removed from project list and testimonials.
+- Filter counts derived from the project list, so updates propagate automatically.
+- AI Score fixes:
+  - Missing info no longer counts as a match (previously produced a fabricated score, e.g. 83%).
+  - Multi-provider design: if OpenAI fails (it powers ChatGPT + Copilot steps), Gemini takes over the website-reading step; service reads business name + services from the target site.
+  - Name matching normalizes spacing/punctuation.
+  - Report includes per-service debug info on why a service failed.
+  - Only Gemini currently functional; OpenAI/xAI need account credits, Perplexity key rejected — account-level issues, not site issues. Gemini results vary run to run.
+- Never hardcode or store API keys/tokens; keys live in the service's configured secrets/secure storage.
 
 ## Open questions & assumptions
 
-- Assumes project data is defined in a shared source (e.g., array/object) used by both home and testimonials pages.
-- Unknown: whether projects should be fully removed from data or only hidden from display.
+- Assumes project data lives in a shared source used by both home and testimonials pages.
+- Unknown: whether removed projects should be deleted from data or only hidden.
+- Assumes AI platform credentials will be fixed by the user to re-enable all five platforms.
