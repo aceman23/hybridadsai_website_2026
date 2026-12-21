@@ -55,12 +55,17 @@ export default function ReportView({ report }: Props) {
         </div>
       )}
 
-      {!report.isDemo && (report.unavailable?.length || report.websiteUnreadable) ? (
+      {!report.isDemo && (report.unavailable?.length || report.estimated?.length || report.websiteUnreadable) ? (
         <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-amber-800 text-sm">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
           <div className="space-y-1">
             {report.websiteUnreadable && (
-              <p>We couldn't read your website's business details, so scores below may be lower than your true visibility.</p>
+              <p>We couldn't read your website's business details, so this score is based on limited information and may not be fully accurate.</p>
+            )}
+            {report.estimated && report.estimated.length > 0 && (
+              <p>
+                Estimated results: {report.estimated.map((p) => PLATFORM_LABELS[p]).join(', ')} couldn't be reached directly, so we estimated how they would answer using Google Gemini. These are marked "est." below.
+              </p>
             )}
             {report.unavailable && report.unavailable.length > 0 && (
               <p>
@@ -101,7 +106,7 @@ export default function ReportView({ report }: Props) {
         <div className="p-6 sm:p-8 space-y-8">
           <div>
             <h4 className="text-base font-bold text-gray-900 mb-4">Platform Breakdown</h4>
-            <ProgressBars results={report.results} />
+            <ProgressBars results={report.results} estimated={report.estimated} />
           </div>
 
           <div>

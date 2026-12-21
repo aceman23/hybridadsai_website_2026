@@ -66,5 +66,6 @@ export interface AnalysisReport {
   generatedAt: string;
   isDemo: boolean;
   unavailable?: Platform[];
+  estimated?: Platform[];
   websiteUnreadable?: boolean;
 }

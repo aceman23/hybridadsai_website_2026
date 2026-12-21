@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import type { PlatformResult } from '../../types/aps';
+import type { Platform, PlatformResult } from '../../types/aps';
 import { PLATFORMS, PLATFORM_LABELS, PLATFORM_COLORS } from '../../types/aps';
 
 interface Props {
   results: PlatformResult[];
+  estimated?: Platform[];
 }
 
-export default function ProgressBars({ results }: Props) {
+export default function ProgressBars({ results, estimated = [] }: Props) {
   const [animated, setAnimated] = useState(false);
   const map = Object.fromEntries(results.map(r => [r.platform, r]));
 
@@ -25,6 +26,9 @@ export default function ProgressBars({ results }: Props) {
           <div key={platform} className="flex items-center gap-3">
             <span className="text-sm text-gray-700 w-40 flex-shrink-0 font-medium">
               {PLATFORM_LABELS[platform]}
+              {estimated.includes(platform) && (
+                <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">est.</span>
+              )}
             </span>
             <div className="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden">
               <div

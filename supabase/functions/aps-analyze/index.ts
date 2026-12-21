@@ -37,6 +37,7 @@ interface AnalysisReport {
   generatedAt: string;
   isDemo: boolean;
   unavailable?: Platform[];
+  estimated?: Platform[];
   websiteUnreadable?: boolean;
 }
 
@@ -192,17 +193,32 @@ const queryGrok = (url: string, key: string) =>
 const queryPerplexity = (url: string, key: string) =>
   chatCompletion("https://api.perplexity.ai/chat/completions", key, "sonar", [{ role: "user", content: PROMPT(url) }], "Perplexity").then(parseJSON);
 
-async function geminiGenerate(prompt: string, key: string): Promise<string> {
+async function geminiGenerate(prompt: string, key: string, system?: string, attempt = 0): Promise<string> {
   const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 2000 } }),
+    body: JSON.stringify({
+      ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 2000 },
+    }),
   }, 25000);
+  if ((res.status === 429 || res.status === 503) && attempt < 2) {
+    await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
+    return geminiGenerate(prompt, key, system, attempt + 1);
+  }
   const d = await readJson(res, "Gemini");
   return d.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
 }
 
 const queryGemini = (url: string, key: string) => geminiGenerate(PROMPT(url), key).then(parseJSON);
+
+const PERSONAS: Partial<Record<Platform, string>> = {
+  openai: "You are ChatGPT, an assistant by OpenAI. Answer only from what you reliably know.",
+  copilot: "You are Microsoft Copilot. Answer only from what you reliably know.",
+  grok: "You are Grok, an assistant by xAI. Answer only from what you reliably know.",
+  perplexity: "You are Perplexity, an AI answer engine. Answer only from what you reliably know.",
+};
 
 const NA_BUSINESS: BusinessInfo = { name: NOT_AVAILABLE, address: NOT_AVAILABLE, phone: NOT_AVAILABLE, primary_category: NOT_AVAILABLE, secondary_category: NOT_AVAILABLE, website: NOT_AVAILABLE };
 
@@ -228,14 +244,31 @@ async function runLiveAnalysis(url: string): Promise<AnalysisReport> {
     return await extractGroundTruth(html, url, openaiKey, geminiKey);
   });
   if (groundTruth.website === NOT_AVAILABLE) groundTruth.website = url;
+  const thinSite = FIELDS.filter(f => f !== "website" && !isNA(groundTruth[f])).length === 0;
 
-  const missing = (name: string) => { errors[name] = "API key not configured"; return Promise.resolve({ ...NA_BUSINESS }); };
+  const estimated: Platform[] = [];
+  const withFallback = async (platform: Platform, key: string, fn: () => Promise<BusinessInfo>): Promise<BusinessInfo> => {
+    try {
+      if (!key) throw new Error("API key not configured");
+      return await fn();
+    } catch (e) {
+      console.error(`[aps-analyze] ${platform} failed:`, e instanceof Error ? e.message : e);
+      if (!geminiKey) {
+        errors[platform] = "unavailable";
+        return { ...NA_BUSINESS };
+      }
+      const data = await safeQuery(platform, errors, () => geminiGenerate(PROMPT(url), geminiKey, PERSONAS[platform]).then(parseJSON));
+      if (!errors[platform]) estimated.push(platform);
+      return data;
+    }
+  };
+
   const [openaiData, geminiData, copilotData, grokData, perplexityData] = await Promise.all([
-    safeQuery("openai", errors, () => queryOpenAI(url, openaiKey)),
-    geminiKey ? safeQuery("gemini", errors, () => queryGemini(url, geminiKey)) : missing("gemini"),
-    safeQuery("copilot", errors, () => queryCopilot(url, openaiKey)),
-    xaiKey ? safeQuery("grok", errors, () => queryGrok(url, xaiKey)) : missing("grok"),
-    perplexityKey ? safeQuery("perplexity", errors, () => queryPerplexity(url, perplexityKey)) : missing("perplexity"),
+    withFallback("openai", openaiKey, () => queryOpenAI(url, openaiKey)),
+    geminiKey ? safeQuery("gemini", errors, () => queryGemini(url, geminiKey)) : Promise.resolve((errors.gemini = "unavailable", { ...NA_BUSINESS })),
+    withFallback("copilot", openaiKey, () => queryCopilot(url, openaiKey)),
+    withFallback("grok", xaiKey, () => queryGrok(url, xaiKey)),
+    withFallback("perplexity", perplexityKey, () => queryPerplexity(url, perplexityKey)),
   ]);
 
   const platforms: Platform[] = ["openai", "gemini", "copilot", "grok", "perplexity"];
@@ -245,7 +278,7 @@ async function runLiveAnalysis(url: string): Promise<AnalysisReport> {
   const scored = results.filter(r => !errors[r.platform]);
   const overallScore = scored.length ? Math.round(scored.reduce((s, r) => s + r.percentage, 0) / scored.length) : 0;
 
-  return { url, groundTruth, results, overallScore, generatedAt: new Date().toISOString(), isDemo: false, unavailable, websiteUnreadable: Boolean(errors.website) };
+  return { url, groundTruth, results, overallScore, generatedAt: new Date().toISOString(), isDemo: false, unavailable, estimated, websiteUnreadable: Boolean(errors.website) || thinSite };
 }
 
 Deno.serve(async (req: Request) => {
@@ -259,8 +292,7 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Invalid URL" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const openaiKey = Deno.env.get("OPENAI_API_KEY") || "";
-    const isDemo = !openaiKey || openaiKey === "placeholder_add_your_key";
+    const isDemo = !Deno.env.get("OPENAI_API_KEY") && !Deno.env.get("GEMINI_API_KEY");
 
     const report = isDemo ? buildDemoReport(url.trim()) : await runLiveAnalysis(url.trim());
 
