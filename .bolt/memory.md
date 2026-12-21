@@ -14,22 +14,27 @@
 
 - Home page has "What We've Built" section with filterable project cards; filter buttons show category counts.
 - Multi-page: home, testimonials, AI Score tool.
-- AI Score report should degrade gracefully: when a platform is unreachable, show a clear notice and exclude it from the overall score rather than displaying a fake 0%; hide raw billing/API errors from visitors.
+- AI Score report should degrade gracefully: unreachable platforms get clear notices and are excluded/flagged rather than shown as fake 0%; hide raw billing/API errors from visitors.
+- Estimated (stand-in) results must be labeled "est." in the report, with an explanation that they came via Gemini rather than the named platform.
+- Show a warning in the report when the tool can't read real business details from the target site.
 
 ## Decisions, constraints & rationale
 
+- User prefers free services where possible.
 - SnapScan AI removed from project list and testimonials.
 - Filter counts derived from the project list, so updates propagate automatically.
-- AI Score fixes:
-  - Missing info no longer counts as a match (previously produced a fabricated score, e.g. 83%).
-  - Multi-provider design: if OpenAI fails (it powers ChatGPT + Copilot steps), Gemini takes over the website-reading step; service reads business name + services from the target site.
+- AI Score behavior:
+  - Missing info no longer counts as a match (previously fabricated scores).
+  - Gemini is the only connected provider with a free tier, so it now serves as stand-in for all five platforms; results are marked estimated.
+  - Gemini free tier lacks live web search, so Perplexity-style results are approximations; retry on free-tier rate/busy errors.
   - Name matching normalizes spacing/punctuation.
   - Report includes per-service debug info on why a service failed.
-  - Only Gemini currently functional; OpenAI/xAI need account credits, Perplexity key rejected — account-level issues, not site issues. Gemini results vary run to run.
+  - Observed variance: same brand scored 100% (thin site-read) then 54%; scoring is unstable run to run. HybridAds.ai's own site scored ~20% (low AI visibility).
 - Never hardcode or store API keys/tokens; keys live in the service's configured secrets/secure storage.
 
 ## Open questions & assumptions
 
 - Assumes project data lives in a shared source used by both home and testimonials pages.
 - Unknown: whether removed projects should be deleted from data or only hidden.
-- Assumes AI platform credentials will be fixed by the user to re-enable all five platforms.
+- Real (non-estimated) results for ChatGPT/Copilot/Grok and Perplexity still require account credits / a working Perplexity key.
+- Accuracy of stand-in results is limited (no live search, site-read failures); may need refinement for consistency.
